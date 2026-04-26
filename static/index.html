@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Chat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #eef2f7;
+    color: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  button, input { font: inherit; }
+
+  .app {
+    width: min(100%, 980px);
+    height: min(92vh, 760px);
+    background: #ffffff;
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.12);
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .sidebar {
+    background: #f8fafc;
+    border-right: 1px solid #e2e8f0;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .brand h1 {
+    font-size: 20px;
+    line-height: 1.2;
+    font-weight: 750;
+  }
+
+  .brand p {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .panel {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 16px;
+  }
+
+  .panel h2 {
+    font-size: 13px;
+    color: #334155;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  label {
+    font-size: 12px;
+    color: #475569;
+    font-weight: 650;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="file"] {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 10px 11px;
+    font-size: 14px;
+    outline: none;
+  }
+
+  input[type="file"] {
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  input:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .btn {
+    min-height: 38px;
+    border: 0;
+    border-radius: 7px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.18s ease, background 0.18s ease;
+  }
+
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #2563eb; color: #ffffff; }
+  .btn-secondary { background: #e2e8f0; color: #0f172a; }
+  .btn-danger { background: #fee2e2; color: #b91c1c; }
+  .btn-wide { width: 100%; }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    border-radius: 999px;
+    padding: 5px 10px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .status.ok { background: #dcfce7; color: #15803d; }
+  .status.warn { background: #fef3c7; color: #a16207; }
+  .status.bad { background: #fee2e2; color: #b91c1c; }
+
+  .token-box {
+    margin-top: 10px;
+    word-break: break-all;
+    border-radius: 7px;
+    background: #0f172a;
+    color: #dbeafe;
+    padding: 10px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    max-height: 110px;
+    overflow: auto;
+  }
+
+  .hint {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .resume-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+
+  .resume-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 9px 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .resume-item:hover { border-color: #93c5fd; }
+  .resume-item.active { border-color: #2563eb; background: #eff6ff; }
+
+  .resume-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+  }
+
+  .resume-meta {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #64748b;
+  }
+
+  .chat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .chat-header {
+    min-height: 70px;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .chat-header h2 {
+    font-size: 17px;
+    font-weight: 750;
+  }
+
+  .chat-header p {
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 13px;
+  }
+
+  .messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #ffffff;
+  }
+
+  .empty {
+    margin: auto;
+    max-width: 360px;
+    color: #64748b;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 84%;
+  }
+
+  .msg.user {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+
+  .msg.assistant,
+  .msg.system {
+    align-self: flex-start;
+  }
+
+  .bubble {
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .msg.user .bubble {
+    background: #2563eb;
+    color: #ffffff;
+  }
+
+  .msg.assistant .bubble {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .msg.system .bubble {
+    background: #fef3c7;
+    color: #854d0e;
+    font-size: 13px;
+  }
+
+  .download-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 10px;
+    min-height: 34px;
+    border-radius: 7px;
+    padding: 8px 11px;
+    border: 0;
+    background: #0f172a;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+  }
+
+  .download-link:hover {
+    background: #1e293b;
+  }
+
+  .typing {
+    display: flex;
+    gap: 4px;
+    padding: 4px 0;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94a3b8;
+    animation: bounce 1s infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.15s; }
+  .dot:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  .composer {
+    border-top: 1px solid #e2e8f0;
+    padding: 16px 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    background: #f8fafc;
+  }
+
+  .composer input {
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
+    body {
+      padding: 0;
+      align-items: stretch;
+    }
+
+    .app {
+      width: 100%;
+      height: 100vh;
+      border: 0;
+      border-radius: 0;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+    }
+
+    .sidebar {
+      border-right: 0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .brand p,
+    .token-box {
+      display: none;
+    }
+
+    .panel {
+      padding: 12px;
+    }
+
+    .chat-header {
+      min-height: 62px;
+      padding: 14px;
+    }
+
+    .messages {
+      padding: 14px;
+    }
+
+    .composer {
+      padding: 12px;
+      grid-template-columns: 1fr;
+    }
+
+    .msg {
+      max-width: 94%;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <aside class="sidebar">
+    <section class="brand">
+      <h1>PDF Chat</h1>
+      <p>Your JWT is active. Upload a PDF and ask questions with the token attached to every request.</p>
+      <div class="row" style="margin-top: 14px;">
+        <span class="status ok" id="auth-status">JWT active</span>
+        <button class="btn btn-danger" id="btn-logout" type="button">Logout</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <h2>Document</h2>
+        <span class="status warn" id="doc-status">No PDF</span>
+      </div>
+      <div class="field">
+        <label for="file-input">PDF file</label>
+        <input type="file" id="file-input" accept=".pdf" disabled>
+      </div>
+      <button class="btn btn-secondary btn-wide" id="btn-upload" disabled>Start new chat</button>
+      <p class="hint" style="margin-top: 10px;">Upload a PDF to start a fresh chat session.</p>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <h2>Previous chats</h2>
+        <button class="btn btn-secondary" id="btn-refresh-chats" type="button">Refresh</button>
+      </div>
+      <div class="resume-list" id="chat-list">
+        <p class="hint">No chats yet.</p>
+      </div>
+    </section>
+  </aside>
+
+  <section class="chat">
+    <header class="chat-header">
+      <div>
+        <h2>Ask your PDF</h2>
+        <p id="chat-subtitle">Upload a PDF to unlock chat.</p>
+      </div>
+      <span class="status bad" id="api-status">API idle</span>
+    </header>
+
+    <div class="messages" id="messages">
+      <div class="empty" id="empty">Upload a PDF, then ask a question about it.</div>
+    </div>
+
+    <div class="composer">
+      <input type="text" id="query" placeholder="Ask something about your PDF..." disabled>
+      <button class="btn btn-primary" id="btn-send" disabled>Send</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  const API = window.location.origin;
+  const TOKEN_KEY = 'pdf_chat_jwt';
+
+  let token = localStorage.getItem(TOKEN_KEY) || '';
+  let docReady = false;
+
+  const btnLogout = document.getElementById('btn-logout');
+  const authStatus = document.getElementById('auth-status');
+
+  const fileInput = document.getElementById('file-input');
+  const btnUpload = document.getElementById('btn-upload');
+  const docStatus = document.getElementById('doc-status');
+  const apiStatus = document.getElementById('api-status');
+  const chatSubtitle = document.getElementById('chat-subtitle');
+  const btnRefreshChats = document.getElementById('btn-refresh-chats');
+  const chatList = document.getElementById('chat-list');
+
+  const btnSend = document.getElementById('btn-send');
+  const queryInput = document.getElementById('query');
+  const messages = document.getElementById('messages');
+
+  if (!token) {
+    window.location.href = '/';
+  }
+
+  let currentChatId = null;
+
+  btnLogout.addEventListener('click', logout);
+  fileInput.addEventListener('change', updateUploadState);
+  btnUpload.addEventListener('click', uploadPdf);
+  btnRefreshChats.addEventListener('click', loadChats);
+  btnSend.addEventListener('click', send);
+  queryInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') send();
+  });
+
+  renderAuthState();
+  loadChats();
+
+  function logout() {
+    token = '';
+    docReady = false;
+    localStorage.removeItem(TOKEN_KEY);
+    fileInput.value = '';
+    queryInput.value = '';
+    window.location.href = '/';
+  }
+
+  async function uploadPdf() {
+    const file = fileInput.files[0];
+    if (!file || !token) return;
+
+    btnUpload.textContent = 'Processing...';
+    btnUpload.disabled = true;
+    setApiStatus('Uploading', 'warn');
+
+    const form = new FormData();
+    form.append('file', file);
+
+    try {
+      const res = await fetch(`${API}/upload`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: form
+      });
+      const data = await readJson(res);
+
+      if (!res.ok) {
+        throw new Error(data.detail || data.error || 'Upload failed');
+      }
+
+      currentChatId = data.chat_id;
+      setChatReady(file.name, 'New chat ready. Ask a question and continue from here later.');
+      setApiStatus('PDF ready', 'ok');
+      clearMessages();
+      addMessage('system', `${data.message || 'PDF processed successfully.'} Chat #${data.chat_id} was created.`);
+      loadChats();
+      queryInput.focus();
+    } catch (error) {
+      addMessage('assistant', `Upload error: ${error.message}`);
+      setApiStatus('Upload failed', 'bad');
+    } finally {
+      btnUpload.textContent = 'Start new chat';
+      updateUploadState();
+    }
+  }
+
+  async function loadChats() {
+    if (!token) return;
+
+    chatList.innerHTML = '<p class="hint">Loading chats...</p>';
+
+    try {
+      const res = await fetch(`${API}/chats`, {
+        headers: authHeaders()
+      });
+      const data = await readJson(res);
+
+      if (!res.ok) {
+        throw new Error(data.detail || 'Could not load chats');
+      }
+
+      if (!data.chats.length) {
+        chatList.innerHTML = '<p class="hint">No chats yet.</p>';
+        return;
+      }
+
+      chatList.innerHTML = '';
+      data.chats.forEach((chat) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `resume-item${chat.id === currentChatId ? ' active' : ''}`;
+        item.addEventListener('click', () => openChat(chat.id));
+
+        const name = document.createElement('div');
+        name.className = 'resume-name';
+        name.textContent = chat.title;
+
+        const meta = document.createElement('div');
+        meta.className = 'resume-meta';
+        meta.textContent = `#${chat.id} - ${chat.filename} - ${formatDate(chat.updated_at)}`;
+
+        item.appendChild(name);
+        item.appendChild(meta);
+        chatList.appendChild(item);
+      });
+    } catch (error) {
+      chatList.innerHTML = `<p class="hint">${error.message}</p>`;
+    }
+  }
+
+  async function openChat(chatId) {
+    setApiStatus('Opening chat', 'warn');
+
+    try {
+      const res = await fetch(`${API}/chats/${chatId}`, {
+        headers: authHeaders()
+      });
+      const data = await readJson(res);
+
+      if (!res.ok) {
+        throw new Error(data.detail || 'Could not open chat');
+      }
+
+      currentChatId = data.chat.id;
+      setChatReady(data.chat.filename, 'Previous chat loaded. Continue where you left off.');
+      clearMessages();
+
+      if (!data.messages.length) {
+        addMessage('system', 'This chat has no messages yet.');
+      } else {
+        data.messages.forEach((message) => {
+          const parsed = parseStoredDocument(message.content);
+          addMessage(message.role, parsed.text, parsed.attachment);
+        });
+      }
+
+      setApiStatus('Chat ready', 'ok');
+      loadChats();
+      queryInput.focus();
+    } catch (error) {
+      setApiStatus('Open failed', 'bad');
+      addMessage('assistant', `Open chat error: ${error.message}`);
+    }
+  }
+
+  async function send() {
+    const q = queryInput.value.trim();
+    if (!q || !docReady || !token || !currentChatId) return;
+
+    queryInput.value = '';
+    btnSend.disabled = true;
+    setApiStatus('Asking', 'warn');
+    addMessage('user', q);
+    const typing = addTyping();
+
+    try {
+      const res = await fetch(`${API}/ask?chat_id=${encodeURIComponent(currentChatId)}&query=${encodeURIComponent(q)}`, {
+        headers: authHeaders()
+      });
+      const data = await readJson(res);
+      typing.remove();
+
+      if (!res.ok) {
+        throw new Error(data.detail || data.error || 'Request failed');
+      }
+
+      addMessage('assistant', data.answer || data.error || 'No response.', data.document);
+      setApiStatus('Answered', 'ok');
+      loadChats();
+    } catch (error) {
+      typing.remove();
+      addMessage('assistant', `Ask error: ${error.message}`);
+      setApiStatus('Ask failed', 'bad');
+    } finally {
+      btnSend.disabled = !docReady;
+      queryInput.focus();
+    }
+  }
+
+  function authHeaders() {
+    return { Authorization: `Bearer ${token}` };
+  }
+
+  async function readJson(res) {
+    try {
+      return await res.json();
+    } catch {
+      return {};
+    }
+  }
+
+  function renderAuthState() {
+    authStatus.textContent = 'JWT active';
+    authStatus.className = 'status ok';
+    fileInput.disabled = false;
+    chatSubtitle.textContent = 'JWT is active. Upload a PDF to unlock chat.';
+    updateUploadState();
+  }
+
+  function updateUploadState() {
+    btnUpload.disabled = !token || !fileInput.files.length;
+  }
+
+  function setApiStatus(text, tone) {
+    apiStatus.textContent = text;
+    apiStatus.className = `status ${tone}`;
+  }
+
+  function setChatReady(filename, subtitle) {
+    docReady = true;
+    docStatus.textContent = filename;
+    docStatus.className = 'status ok';
+    queryInput.disabled = false;
+    btnSend.disabled = false;
+    chatSubtitle.textContent = subtitle;
+  }
+
+  function clearMessages() {
+    messages.innerHTML = '';
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function formatDate(value) {
+    return new Date(value).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function addMessage(role, text, attachment = null) {
+    hideEmpty();
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+
+    if (attachment) {
+      const link = document.createElement('button');
+      link.className = 'download-link';
+      link.type = 'button';
+      link.textContent = `Download ${attachment.type === 'docx' ? 'Word file' : 'PDF'}`;
+      link.addEventListener('click', () => downloadDocument(attachment.url, attachment.filename));
+      bubble.appendChild(link);
+    }
+
+    div.appendChild(bubble);
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function addTyping() {
+    hideEmpty();
+    const div = document.createElement('div');
+    div.className = 'msg assistant';
+    div.innerHTML = '<div class="bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+    return div;
+  }
+
+  function hideEmpty() {
+    const empty = document.getElementById('empty');
+    if (empty) empty.remove();
+  }
+
+  function parseStoredDocument(text) {
+    const match = text.match(/\n\nDownload: (\/documents\/([^\s]+))$/);
+    if (!match) {
+      return { text, attachment: null };
+    }
+
+    const filename = match[2];
+    return {
+      text: text.slice(0, match.index),
+      attachment: {
+        url: match[1],
+        filename,
+        type: filename.endsWith('.docx') ? 'docx' : 'pdf'
+      }
+    };
+  }
+
+  async function downloadDocument(url, filename) {
+    try {
+      const res = await fetch(`${API}${url}`, {
+        headers: authHeaders()
+      });
+
+      if (!res.ok) {
+        const data = await readJson(res);
+        throw new Error(data.detail || 'Download failed');
+      }
+
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+      addMessage('assistant', `Download error: ${error.message}`);
+    }
+  }
+</script>
+</body>
+</html>
